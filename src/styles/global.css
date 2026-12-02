@@ -269,7 +269,7 @@ a { color: inherit; }
 .qa-answer .avatar-fallback { background: #e2f5ec; color: #11603f; font-size: .78125rem; }
 .qa-answer-body { min-width: 0; flex: 1; }
 .qa-answer-name { color: var(--ink); font-size: .84375rem; font-weight: 750; text-decoration: none; }
-.qa-answer-name:hover { text-decoration: underline; }
+a.qa-answer-name:hover { text-decoration: underline; }
 .qa-answer-role { display: block; margin-top: .0625rem; color: var(--muted); font-size: .6875rem; font-weight: 650; }
 .qa-answer p { max-width: 68ch; margin: .5rem 0 0; color: #3f4a45; font-size: .84375rem; line-height: 1.65; white-space: pre-line; }
 .qa-pending { max-width: 52ch; margin: 1.25rem 0 0; padding: .6875rem .875rem; border: 1px dashed var(--color-fg4); border-radius: var(--radius-md); color: var(--soft); font-size: .78125rem; line-height: 1.5; }

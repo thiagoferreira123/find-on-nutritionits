@@ -148,6 +148,13 @@ const structuredData = profile ? {
           })}</div>
         </section>}
 
+        {!profile.bio?.trim() && <section class="panel">
+          <h2>Antes de marcar a consulta</h2>
+          {schedule?.url && <p class="bio">Use o botão <strong>Agendar consulta</strong> para ver os horários oferecidos. Confira o local ou a modalidade indicados na agenda antes de confirmar.</p>}
+          {profile.whatsapp && <p class="bio">No <strong>WhatsApp</strong>, informe em poucas palavras o que procura e pergunte como funciona o primeiro atendimento. Se tiver preferência por algum horário, você pode mencioná-lo no contato.</p>}
+          <p class="bio">Confirme com o profissional o valor da consulta, o que está incluído e se há possibilidade de retorno. Caso queira levar exames ou compartilhar detalhes sobre sua saúde, pergunte primeiro qual canal o profissional indica e quais informações são necessárias para preparar o atendimento.</p>
+        </section>}
+
         {profile.reviews.length > 0 && <section class="panel">
           <h2>Avaliações de pacientes</h2>
           {averageRating !== null && <div class="review-summary" aria-label={`Nota média ${averageRating.toFixed(1)} de 5`}><span class="star">★★★★★</span><strong>{averageRating.toFixed(1)}</strong><span class="muted">{profile.reviews.length} {profile.reviews.length === 1 ? 'avaliação' : 'avaliações'}</span></div>}

@@ -12,6 +12,8 @@ import type {
 } from './types'
 
 const PUBLIC_ERROR = 'Não foi possível carregar os dados agora.'
+const PUBLIC_LIST_TTL_MS = 90_000
+type CatalogRequest = Omit<RequestInit, 'headers'> & { headers?: Record<string, string> }
 
 export class CatalogApiError extends Error {
   constructor(public readonly status: number, message = PUBLIC_ERROR) {
@@ -22,6 +24,8 @@ export class CatalogApiError extends Error {
 
 export class CatalogApi {
   private readonly baseUrl: string
+  private publicList?: { response: CatalogListResponse; expiresAt: number }
+  private publicListLoad?: Promise<CatalogListResponse>
 
   constructor(baseUrl = process.env.API_BASE_URL ?? 'https://api.dietsystem.com.br/api') {
     this.baseUrl = baseUrl.replace(/\/+$/, '')
@@ -37,6 +41,21 @@ export class CatalogApi {
   }
 
   async listAll(seed?: string): Promise<CatalogListResponse> {
+    if (seed !== undefined) return this.loadCompleteList(seed)
+    if (this.publicList && this.publicList.expiresAt > Date.now()) return this.publicList.response
+
+    // One complete scan consumes most of the public API's per-minute limit.
+    this.publicListLoad ??= this.loadCompleteList().then((response) => {
+      this.publicList = { response, expiresAt: Date.now() + PUBLIC_LIST_TTL_MS }
+      return response
+    }).finally(() => {
+      this.publicListLoad = undefined
+    })
+
+    return this.publicListLoad
+  }
+
+  private async loadCompleteList(seed?: string): Promise<CatalogListResponse> {
     const items: CatalogListResponse['items'] = []
     const seenIds = new Set<string>()
     const seenCursors = new Set<string>()
@@ -95,6 +114,19 @@ export class CatalogApi {
     return this.request(`/public/nutritionists/${encodeURIComponent(slug)}`)
   }
 
+  async listPublicProfilePaths(): Promise<Set<string>> {
+    const response = await this.requestResponse('/public/nutritionists/sitemap.xml', {
+      headers: { Accept: 'application/xml' },
+    })
+    const sitemap = await response.text()
+    const profiles = sitemap.matchAll(/<loc>https?:\/\/[^/\s<>]+(\/nutricionistas\/[^/?#<>\s]+)<\/loc>/g)
+    const paths = new Set<string>()
+    for (const [, path] of profiles) {
+      if (path) paths.add(path)
+    }
+    return paths
+  }
+
   questions(page: number, search?: string): Promise<CatalogQuestionsResponse> {
     const params = new URLSearchParams({ page: String(page) })
     if (search) params.set('search', search)
@@ -121,8 +153,17 @@ export class CatalogApi {
     return this.request('/public/metrics', { method: 'POST', body: JSON.stringify(input) })
   }
 
-  private async request<T>(path: string, init: RequestInit = {}, captchaToken?: string): Promise<T> {
-    const headers: Record<string, string> = { Accept: 'application/json' }
+  private async request<T>(path: string, init: CatalogRequest = {}, captchaToken?: string): Promise<T> {
+    const response = await this.requestResponse(path, init, captchaToken)
+    return response.json() as Promise<T>
+  }
+
+  private async requestResponse(
+    path: string,
+    init: CatalogRequest = {},
+    captchaToken?: string,
+  ): Promise<Response> {
+    const headers: Record<string, string> = { Accept: 'application/json', ...init.headers }
     if (init.body) headers['Content-Type'] = 'application/json'
     if (captchaToken) headers['x-captcha-token'] = captchaToken
     let response: Response
@@ -136,7 +177,7 @@ export class CatalogApi {
       throw new CatalogApiError(503)
     }
     if (!response.ok) throw new CatalogApiError(response.status)
-    return response.json() as Promise<T>
+    return response
   }
 }
 

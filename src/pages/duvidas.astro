@@ -7,9 +7,13 @@ import { catalogInitials, formatReviewDate } from '../lib/catalog'
 import { parseQuestionSearch, questionPagePath, questionSummaryLabel, summarizeQuestions } from '../lib/questions'
 
 const { page, search } = parseQuestionSearch(Astro.url)
-let response
-let failed = false
-try { response = await catalogApi.questions(page, search || undefined) } catch { failed = true }
+const [questionsResult, profilesResult] = await Promise.allSettled([
+  catalogApi.questions(page, search || undefined),
+  catalogApi.listPublicProfilePaths(),
+])
+const failed = questionsResult.status === 'rejected'
+const response = questionsResult.status === 'fulfilled' ? questionsResult.value : undefined
+const publicProfilePaths = profilesResult.status === 'fulfilled' ? profilesResult.value : new Set<string>()
 const items = response?.items ?? []
 const summary = summarizeQuestions(items)
 ---
@@ -91,18 +95,23 @@ const summary = summarizeQuestions(items)
 
             {question.answers.length > 0 ? <div class="qa-answers">
               <p class="qa-answers-label">Resposta do nutricionista</p>
-              {question.answers.map((answer) => <article class="qa-answer">
-                {answer.professionalPhotoUrl
-                  ? <img class="avatar" src={answer.professionalPhotoUrl} alt={`Foto de ${answer.professionalName}`} width="36" height="36" loading="lazy" />
-                  : <span class="avatar avatar-fallback" aria-hidden="true">{catalogInitials(answer.professionalName)}</span>}
-                <div class="qa-answer-body">
-                  <div class="qa-answer-head">
-                    <a class="qa-answer-name" href={`/nutricionistas/${answer.professionalSlug}`}>{answer.professionalName}</a>
-                    <span class="qa-answer-role">Nutricionista · <time datetime={answer.createdAt}>{formatReviewDate(answer.createdAt)}</time></span>
+              {question.answers.map((answer) => {
+                const profilePath = `/nutricionistas/${encodeURIComponent(answer.professionalSlug)}`
+                return <article class="qa-answer">
+                  {answer.professionalPhotoUrl
+                    ? <img class="avatar" src={answer.professionalPhotoUrl} alt={`Foto de ${answer.professionalName}`} width="36" height="36" loading="lazy" />
+                    : <span class="avatar avatar-fallback" aria-hidden="true">{catalogInitials(answer.professionalName)}</span>}
+                  <div class="qa-answer-body">
+                    <div class="qa-answer-head">
+                      {publicProfilePaths.has(profilePath)
+                        ? <a class="qa-answer-name" href={profilePath}>{answer.professionalName}</a>
+                        : <span class="qa-answer-name">{answer.professionalName}</span>}
+                      <span class="qa-answer-role">Nutricionista · <time datetime={answer.createdAt}>{formatReviewDate(answer.createdAt)}</time></span>
+                    </div>
+                    <p>{answer.content}</p>
                   </div>
-                  <p>{answer.content}</p>
-                </div>
-              </article>)}
+                </article>
+              })}
             </div> : <p class="qa-pending">Nenhum nutricionista respondeu ainda. Assim que responderem, a resposta aparece aqui.</p>}
           </article>
         </li>)}

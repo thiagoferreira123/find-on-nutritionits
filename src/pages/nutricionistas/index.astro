@@ -15,4 +15,13 @@ let response
 let failed = false
 try { response = await catalogApi.listAll(search.seed) } catch { failed = true }
 ---
-<CatalogListing search={search} seo={seo} response={response} failed={failed} />
+<CatalogListing search={search} seo={seo} response={response} failed={failed}>
+  <section class="legal" id="como-escolher" slot="guide" aria-labelledby="catalog-guide-title">
+    <h2 id="catalog-guide-title">Como escolher um nutricionista</h2>
+    <p>Comece pelo tipo de atendimento que cabe na sua rotina. Se prefere uma consulta presencial, busque pela sua cidade e abra os perfis para conferir os endereços. Para encontrar atendimento por videochamada, selecione a modalidade online e deixe o campo de cidade em branco para ampliar a busca.</p>
+    <p>Use o nome quando já tiver um profissional em mente. Se ainda estiver comparando opções, pesquise pela área de atendimento que procura. Em <strong>Mais filtros</strong>, você pode informar o estado e uma faixa de valor. Se a busca estiver muito restrita, tente remover um critério por vez.</p>
+    <h2>O que conferir antes de marcar</h2>
+    <p>No perfil, verifique o registro no Conselho Regional de Nutricionistas (CRN), as áreas de atuação informadas e os canais de contato disponíveis. Antes de confirmar, pergunte ao profissional o valor da primeira consulta, o que está incluído e como funcionam os retornos e o reagendamento. As condições podem variar entre profissionais e modalidades.</p>
+    <p>Já sabe o que procura? <a class="text-link" href="#catalog-filters">Volte aos filtros do catálogo</a>. Se ainda estiver pesquisando sobre nutrição, consulte as <a class="text-link" href="/duvidas">perguntas respondidas por profissionais</a>.</p>
+  </section>
+</CatalogListing>
