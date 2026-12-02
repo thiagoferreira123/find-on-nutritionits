@@ -2,14 +2,17 @@
 import AsyncFormScript from '../../components/AsyncFormScript.astro'
 import Captcha from '../../components/Captcha.astro'
 import MetricScript from '../../components/MetricScript.astro'
+import ProfileAppointmentGuide from '../../components/ProfileAppointmentGuide.astro'
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import { CatalogApiError, catalogApi } from '../../lib/api-client'
+import { catalogWebsiteLink } from '../../lib/catalog-website-link'
 import {
   buildWhatsappUrl,
   catalogInitials,
   formatPrice,
   formatReviewDate,
   instagramUrl,
+  profileSeoTitle,
   safeExternalUrl,
   visibleCatalogLocations,
   youtubeEmbedUrl,
@@ -27,20 +30,21 @@ try {
 }
 
 const description = profile?.bio?.slice(0, 155) || (profile ? `Conheça ${profile.displayName}, nutricionista no catálogo DietSystem.` : 'Perfil de nutricionista não encontrado.')
-const title = profile ? `${profile.displayName} | Nutricionista` : status === 404 ? 'Perfil não encontrado | DietSystem' : 'Perfil temporariamente indisponível | DietSystem'
 const profileId = profile?.id === null || profile?.id === undefined ? undefined : Number(profile.id)
 const locations = profile ? visibleCatalogLocations(profile.locations) : []
 const place = locations.map((location) => [location.city, location.state].filter(Boolean).join(', ')).find(Boolean)
+const title = profile ? profileSeoTitle(profile.displayName, profile.onlineService, place) : status === 404 ? 'Perfil não encontrado | DietSystem' : 'Perfil temporariamente indisponível | DietSystem'
 const appUrl = import.meta.env.PUBLIC_APP_URL ?? 'https://my.dietsystem.com.br'
 const schedule = locations.map((location) => ({
   location,
   url: location.publicScheduleEnabled ? publicScheduleUrl(location.publicScheduleUrl, appUrl) : null,
 })).find((entry) => entry.url)
 const hasDirectContact = Boolean(profile?.whatsapp || schedule?.url)
+const hasLeadForm = !hasDirectContact && profileId !== undefined && Number.isInteger(profileId) && profileId > 0
 const price = profile ? formatPrice(profile.priceMin, profile.priceMax) : null
 const averageRating = profile?.reviews.length ? profile.reviews.reduce((sum, review) => sum + review.rating, 0) / profile.reviews.length : null
 const instagram = profile ? instagramUrl(profile.instagram) : null
-const website = profile ? safeExternalUrl(profile.website) : null
+const website = catalogWebsiteLink(profile?.website)
 const linkedin = profile ? safeExternalUrl(profile.linkedin) : null
 const youtube = profile ? safeExternalUrl(profile.youtube) : null
 const youtubeEmbed = profile ? youtubeEmbedUrl(profile.youtube) : null
@@ -82,7 +86,7 @@ const structuredData = profile ? {
   {profile ? <main class="container content-main">
     <a class="back-link" href={`/nutricionistas${Astro.url.search}`}>← Voltar ao catálogo</a>
 
-    <section class="profile-hero">
+    <section class="profile-hero" id="contato-do-perfil">
       <div class="profile-head">
         {profile.photoUrl
           ? <img class="profile-avatar" src={profile.photoUrl} alt={`Foto de ${profile.displayName}`} width="128" height="128" />
@@ -100,7 +104,7 @@ const structuredData = profile ? {
       </div>
     </section>
 
-    {!hasDirectContact && Number.isInteger(profileId) && profileId! > 0 && <section class="lead-panel" aria-labelledby="lead-title">
+    {hasLeadForm && <section class="lead-panel" aria-labelledby="lead-title">
       <h2 id="lead-title">Peça para {profile.displayName} entrar em contato</h2>
       <p>Informe como podemos ajudar. Seus dados serão enviados somente ao nutricionista deste perfil.</p>
       <form class="form-grid" method="post" action="/api/leads" data-async-form data-success-message="Pedido enviado. O nutricionista recebeu seus dados para entrar em contato.">
@@ -148,13 +152,6 @@ const structuredData = profile ? {
           })}</div>
         </section>}
 
-        {!profile.bio?.trim() && <section class="panel">
-          <h2>Antes de marcar a consulta</h2>
-          {schedule?.url && <p class="bio">Use o botão <strong>Agendar consulta</strong> para ver os horários oferecidos. Confira o local ou a modalidade indicados na agenda antes de confirmar.</p>}
-          {profile.whatsapp && <p class="bio">No <strong>WhatsApp</strong>, informe em poucas palavras o que procura e pergunte como funciona o primeiro atendimento. Se tiver preferência por algum horário, você pode mencioná-lo no contato.</p>}
-          <p class="bio">Confirme com o profissional o valor da consulta, o que está incluído e se há possibilidade de retorno. Caso queira levar exames ou compartilhar detalhes sobre sua saúde, pergunte primeiro qual canal o profissional indica e quais informações são necessárias para preparar o atendimento.</p>
-        </section>}
-
         {profile.reviews.length > 0 && <section class="panel">
           <h2>Avaliações de pacientes</h2>
           {averageRating !== null && <div class="review-summary" aria-label={`Nota média ${averageRating.toFixed(1)} de 5`}><span class="star">★★★★★</span><strong>{averageRating.toFixed(1)}</strong><span class="muted">{profile.reviews.length} {profile.reviews.length === 1 ? 'avaliação' : 'avaliações'}</span></div>}
@@ -170,6 +167,18 @@ const structuredData = profile ? {
           <div class="contribution-list">{profile.contributions.map((item) => <article class="contribution"><h3>{item.questionTitle}</h3><p class="bio">{item.content}</p></article>)}</div>
           <a class="text-link" href="/duvidas">Pergunte ao especialista</a>
         </section>}
+
+        <ProfileAppointmentGuide
+          displayName={profile.displayName}
+          place={place}
+          offersOnline={profile.onlineService}
+          hasSchedule={Boolean(schedule?.url)}
+          hasWhatsapp={Boolean(profile.whatsapp)}
+          hasLeadForm={hasLeadForm}
+          hasSocialLinks={Boolean(instagram || (website && !website.isPatientPortal) || linkedin || youtube)}
+          hasPrice={Boolean(price)}
+          hasPaymentMethods={profile.paymentMethods.length > 0}
+        />
       </div>
 
       <aside class="sidebar" aria-label="Informações de contato e atendimento">
@@ -179,9 +188,9 @@ const structuredData = profile ? {
           {profile.onlineService && <div class="fact"><p class="fact-label">Atendimento</p><p style="margin:.25rem 0 0;font-size:.84375rem">Online disponível</p></div>}
         </section>}
         {profile.whatsapp && <a class="btn btn-primary btn-block" href={buildWhatsappUrl(profile.whatsapp, Astro.url.searchParams.get('specialty') ?? undefined)} target="_blank" rel="noreferrer" data-metric="whatsapp_click" data-profile-id={profile.id}>Falar no WhatsApp</a>}
-        {(instagram || website || linkedin || youtube) && <nav class="social-links" aria-label="Links do nutricionista">
+        {(instagram || website || linkedin || youtube) && <nav class="social-links" id="links-do-perfil" aria-label="Links do nutricionista">
           {instagram && <a href={instagram} target="_blank" rel="noreferrer">Instagram</a>}
-          {website && <a href={website} target="_blank" rel="noreferrer">Site</a>}
+          {website && <a href={website.href} target="_blank" rel={website.rel}>{website.label}</a>}
           {linkedin && <a href={linkedin} target="_blank" rel="noreferrer">LinkedIn</a>}
           {youtube && <a href={youtube} target="_blank" rel="noreferrer">YouTube</a>}
         </nav>}

@@ -18,7 +18,7 @@ const items = response?.items ?? []
 const summary = summarizeQuestions(items)
 ---
 <BaseLayout
-  title="Pergunte ao especialista | DietSystem"
+  title="Dúvidas de nutrição respondidas por nutricionistas"
   description="Pergunte ao especialista: dúvidas de nutrição respondidas por nutricionistas do DietSystem."
   canonicalPath={search ? '/duvidas' : questionPagePath(page, '')}
   previousPath={page > 1 ? questionPagePath(page - 1, search) : undefined}

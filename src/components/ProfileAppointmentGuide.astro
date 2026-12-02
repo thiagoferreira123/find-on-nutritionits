@@ -1,0 +1,55 @@
+---
+interface Props {
+  displayName: string
+  place?: string
+  offersOnline: boolean
+  hasSchedule: boolean
+  hasWhatsapp: boolean
+  hasLeadForm: boolean
+  hasSocialLinks: boolean
+  hasPrice: boolean
+  hasPaymentMethods: boolean
+}
+
+const {
+  displayName,
+  place,
+  offersOnline,
+  hasSchedule,
+  hasWhatsapp,
+  hasLeadForm,
+  hasSocialLinks,
+  hasPrice,
+  hasPaymentMethods,
+} = Astro.props
+---
+<section class="panel" aria-labelledby="appointment-guide-title">
+  <h2 id="appointment-guide-title">Como preparar sua primeira consulta</h2>
+  <div class="section-separator">
+    <h3>Combine o atendimento</h3>
+    {hasSchedule && <p class="bio">Use a <a class="text-link" href="#contato-do-perfil">agenda deste perfil</a> para consultar os horários de {displayName}. Ao escolher um horário, confira o local ou a modalidade indicada e guarde a confirmação com as instruções para o dia.</p>}
+    {hasWhatsapp && <p class="bio">{hasSchedule ? 'Se tiver dúvidas antes de reservar, use o WhatsApp indicado neste perfil.' : <>Use o <a class="text-link" href="#contato-do-perfil">WhatsApp deste perfil</a> para falar com {displayName}.</>} Na mensagem, explique em poucas palavras o que procura. Se já souber em quais dias ou turnos pode comparecer, informe essas opções junto com sua pergunta.</p>}
+    {hasLeadForm && <p class="bio">Preencha o <a class="text-link" href="#lead-title">pedido de contato</a> com um telefone e um e-mail que você acompanha. No campo <strong>Objetivo</strong>, diga a {displayName} se é a sua primeira consulta e em quais dias ou turnos costuma ter disponibilidade. Combine a data diretamente com o profissional quando ele responder.</p>}
+    {!hasSchedule && !hasWhatsapp && !hasLeadForm && (hasSocialLinks
+      ? <p class="bio">Veja se os <a class="text-link" href="#links-do-perfil">links publicados por {displayName}</a> oferecem um canal para marcar consultas. Ao encontrar um canal de atendimento, indique o motivo do contato e pergunte quais datas estão disponíveis. Se tiver preferência por manhã, tarde ou noite, informe isso no primeiro contato.</p>
+      : <p class="bio">Se precisar de uma data ou modalidade específica, use os <a class="text-link" href="/nutricionistas">filtros do catálogo</a> para comparar as opções disponíveis. Você pode pesquisar outros profissionais pelo município, pela área de atendimento de interesse ou pela possibilidade de consulta online, e então abrir os perfis para verificar seus canais de contato.</p>)}
+  </div>
+
+  <div class="section-separator">
+    <h3>Confirme a modalidade e o local</h3>
+    {offersOnline
+      ? <p class="bio">Este perfil informa atendimento online. Para uma consulta por vídeo, pergunte por qual canal receberá o acesso e em que horário deve entrar. Escolha um local reservado e confirme o que fazer caso a conexão caia durante a conversa.</p>
+      : <p class="bio">Ao combinar a consulta, pergunte como e onde será o atendimento. Se depender de deslocamento, de acessibilidade no local ou da presença de um acompanhante, aproveite esse contato para confirmar as condições e planejar o tempo de chegada.</p>}
+    {place && <p class="bio">Se marcar presencialmente em {place}, confirme o endereço completo e as instruções de chegada para o horário reservado. Quando há mais de um local cadastrado, confira o endereço que corresponde à sua reserva.</p>}
+  </div>
+
+  <div class="section-separator">
+    <h3>Confira o valor e as condições</h3>
+    <p class="bio">{hasPrice ? 'Use o valor apresentado neste perfil como referência e confirme quanto custa a modalidade escolhida.' : 'Peça o valor da primeira consulta para a modalidade que você pretende marcar.'} {hasPaymentMethods ? 'Confira quais das formas de pagamento listadas se aplicam à sua reserva.' : 'Pergunte quais são as formas de pagamento aceitas e em que momento é preciso pagar.'} Informe-se sobre o que está incluído, se há retorno e como reagendar. Se precisar de recibo, pergunte como solicitá-lo.</p>
+  </div>
+
+  <div class="section-separator">
+    <h3>Separe suas dúvidas para o dia</h3>
+    <p class="bio">Anote o motivo da consulta, os horários da sua rotina e as dúvidas que quer esclarecer primeiro. Leve essas anotações em um formato fácil de consultar durante a sessão, como uma lista curta no celular. Se já acompanha seus hábitos, pergunte se algum registro ajudaria na conversa e como apresentá-lo. Caso queira compartilhar exames ou outros dados de saúde, combine antes com o profissional um canal reservado para enviá-los.</p>
+  </div>
+</section>

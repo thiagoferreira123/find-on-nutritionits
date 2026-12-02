@@ -120,6 +120,38 @@ describe('CatalogApi', () => {
     expect(fetchMock).toHaveBeenLastCalledWith('https://api.example.com/api/public/nutritionists?', expect.any(Object))
   })
 
+  it('shares simultaneous profile requests and refreshes the public data after 30 seconds', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ displayName: 'Ana' })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ displayName: 'Ana Souza' })))
+    vi.stubGlobal('fetch', fetchMock)
+    vi.spyOn(Date, 'now').mockReturnValue(100_000)
+    const api = new CatalogApi('https://api.example.com/api')
+
+    await expect(Promise.all([api.profile('ana'), api.profile('ana')])).resolves.toEqual([
+      { displayName: 'Ana' }, { displayName: 'Ana' },
+    ])
+    vi.mocked(Date.now).mockReturnValue(129_999)
+    await expect(api.profile('ana')).resolves.toEqual({ displayName: 'Ana' })
+    expect(fetchMock).toHaveBeenCalledOnce()
+
+    vi.mocked(Date.now).mockReturnValue(130_000)
+    await expect(api.profile('ana')).resolves.toEqual({ displayName: 'Ana Souza' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('retries profile reads after a transient error', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response('{}', { status: 503 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ displayName: 'Ana' })))
+    vi.stubGlobal('fetch', fetchMock)
+    const api = new CatalogApi('https://api.example.com/api')
+
+    await expect(api.profile('ana')).rejects.toMatchObject({ status: 503 })
+    await expect(api.profile('ana')).resolves.toEqual({ displayName: 'Ana' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('encodes title search with the questions page', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ items: [], nextPage: null }), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)

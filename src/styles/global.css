@@ -170,6 +170,7 @@ a { color: inherit; }
 .content-main { padding-block: 2.5rem; }
 .back-link { margin-bottom: 1.25rem; display: inline-flex; align-items: center; gap: .375rem; color: #525252; font-size: .8125rem; font-weight: 600; text-decoration: none; }
 .profile-hero, .panel { border: 1px solid var(--line); border-radius: .5rem; background: white; }
+#contato-do-perfil, #lead-title, #links-do-perfil { scroll-margin-top: 90px; }
 .profile-hero { padding: 1.75rem; }
 .profile-head { display: flex; align-items: flex-start; gap: 1.25rem; }
 .profile-avatar { width: 8rem; height: 8rem; flex: 0 0 auto; border-radius: .5rem; object-fit: cover; }

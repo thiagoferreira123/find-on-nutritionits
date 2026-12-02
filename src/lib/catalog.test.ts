@@ -8,6 +8,7 @@ import {
   formatPrice,
   locationSeo,
   parseCatalogSearch,
+  profileSeoTitle,
   specialtySeo,
   serializeJsonLd,
   toReviewSignature,
@@ -49,6 +50,20 @@ describe('SEO de páginas indexáveis', () => {
       specialty: 'Nutricao Esportiva',
       canonicalPath: '/nutricionistas/especialidade/nutricao-esportiva',
     })
+  })
+
+  it('contextualiza títulos curtos com dados publicados ou com o nome do catálogo', () => {
+    expect(profileSeoTitle('Ana Souza', true, 'Cuiabá, MT')).toBe('Ana Souza | Nutricionista em Cuiabá, MT')
+    expect(profileSeoTitle('Ana Souza', true)).toBe('Ana Souza | Nutricionista | Consulta online')
+    expect(profileSeoTitle('  Ana   Souza  ', false)).toBe('Ana Souza | Nutricionista | Encontre um Nutri')
+    expect(profileSeoTitle('Ana Souza da Silva', false)).toBe('Ana Souza da Silva | Nutricionista')
+  })
+
+  it('reduz títulos longos preservando o nome público e evitando repetir a profissão', () => {
+    expect(profileSeoTitle('Rita Fernandes - Nutricionista Gastrointestinal Online', true)).toBe('Rita Fernandes - Nutricionista Gastrointestinal Online')
+    expect(profileSeoTitle('Kelly Cristina Pidlepa dos Santos (Nutri Kelly Pipa)', false)).toBe('Kelly Cristina Pidlepa dos Santos (Nutri Kelly Pipa)')
+    expect(profileSeoTitle('Andressa Gomes | Saúde da Mulher | SOMP | Endometriose | Emagrecimento', true)).toBe('Andressa Gomes | Nutricionista | Saúde da Mulher')
+    expect(profileSeoTitle('A'.repeat(80), false)).toBe(`${'A'.repeat(64)}…`)
   })
 
   it('serializa JSON-LD sem permitir fechamento de script por conteúdo externo', () => {

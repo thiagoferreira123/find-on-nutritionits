@@ -108,6 +108,36 @@ export function buildCanonicalPath(path: string, page: number): string {
 const slugToTitle = (slug: string) => slug.split('-').filter(Boolean)
   .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1).toLowerCase()}`).join(' ')
 
+const MIN_SEO_TITLE_LENGTH = 30
+const MAX_SEO_TITLE_LENGTH = 65
+const hasNutritionTitle = (name: string) => /\bnutricionista\b/iu.test(name)
+const withNutritionTitle = (name: string) => hasNutritionTitle(name) ? name : `${name} | Nutricionista`
+const fitsSeoTitle = (title: string) => title.length >= MIN_SEO_TITLE_LENGTH && title.length <= MAX_SEO_TITLE_LENGTH
+
+export function profileSeoTitle(displayName: string, onlineService: boolean, place?: string): string {
+  const name = displayName.trim().replace(/\s+/gu, ' ')
+  if (!name) return 'Perfil de nutricionista | Encontre um Nutri'
+
+  const profileTitle = withNutritionTitle(name)
+  if (fitsSeoTitle(profileTitle)) return profileTitle
+
+  if (profileTitle.length < MIN_SEO_TITLE_LENGTH) {
+    const localTitle = place ? `${profileTitle} em ${place}` : ''
+    const onlineTitle = onlineService ? `${profileTitle} | Consulta online` : ''
+    return [localTitle, onlineTitle].find(fitsSeoTitle) ?? `${profileTitle} | Encontre um Nutri`
+  }
+
+  // Some display names include a list of services. Keep the identity and first qualifier readable.
+  const [identity, qualifier] = name.split('|').map((part) => part.trim()).filter(Boolean)
+  const conciseTitle = identity && qualifier ? `${withNutritionTitle(identity)} | ${qualifier}` : ''
+  const resolvedTitle = [conciseTitle, name, identity ? withNutritionTitle(identity) : ''].find(fitsSeoTitle)
+  if (resolvedTitle) return resolvedTitle
+
+  const prefix = name.slice(0, MAX_SEO_TITLE_LENGTH - 1).replace(/[\uD800-\uDBFF]$/u, '')
+  const lastSpace = prefix.lastIndexOf(' ')
+  return `${(lastSpace >= MIN_SEO_TITLE_LENGTH ? prefix.slice(0, lastSpace) : prefix).replace(/[\s|,;:-]+$/u, '')}…`
+}
+
 export function locationSeo(stateSlug: string, citySlug: string): CatalogSeoCopy & { state: string; city: string } {
   const state = stateSlug.toUpperCase()
   const city = slugToTitle(citySlug)

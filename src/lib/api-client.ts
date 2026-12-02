@@ -13,6 +13,8 @@ import type {
 
 const PUBLIC_ERROR = 'Não foi possível carregar os dados agora.'
 const PUBLIC_LIST_TTL_MS = 90_000
+const PUBLIC_PROFILE_TTL_MS = 30_000
+const PUBLIC_PROFILE_CACHE_LIMIT = 256
 type CatalogRequest = Omit<RequestInit, 'headers'> & { headers?: Record<string, string> }
 
 export class CatalogApiError extends Error {
@@ -26,6 +28,7 @@ export class CatalogApi {
   private readonly baseUrl: string
   private publicList?: { response: CatalogListResponse; expiresAt: number }
   private publicListLoad?: Promise<CatalogListResponse>
+  private readonly publicProfiles = new Map<string, { promise: Promise<CatalogProfile>; expiresAt: number }>()
 
   constructor(baseUrl = process.env.API_BASE_URL ?? 'https://api.dietsystem.com.br/api') {
     this.baseUrl = baseUrl.replace(/\/+$/, '')
@@ -111,7 +114,29 @@ export class CatalogApi {
   }
 
   profile(slug: string): Promise<CatalogProfile> {
-    return this.request(`/public/nutritionists/${encodeURIComponent(slug)}`)
+    const cached = this.publicProfiles.get(slug)
+    if (cached && cached.expiresAt > Date.now()) return cached.promise
+    this.publicProfiles.delete(slug)
+
+    const entry = {
+      expiresAt: Infinity,
+      promise: this.request<CatalogProfile>(`/public/nutritionists/${encodeURIComponent(slug)}`)
+        .then((profile) => {
+          entry.expiresAt = Date.now() + PUBLIC_PROFILE_TTL_MS
+          return profile
+        })
+        .catch((error: unknown) => {
+          if (this.publicProfiles.get(slug) === entry) this.publicProfiles.delete(slug)
+          throw error
+        }),
+    }
+    this.publicProfiles.set(slug, entry)
+
+    if (this.publicProfiles.size > PUBLIC_PROFILE_CACHE_LIMIT) {
+      const oldest = this.publicProfiles.keys().next().value
+      if (oldest !== undefined) this.publicProfiles.delete(oldest)
+    }
+    return entry.promise
   }
 
   async listPublicProfilePaths(): Promise<Set<string>> {
